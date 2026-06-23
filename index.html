@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ecossistema NPJ/UEPG - Carregando...</title>
+    <meta http-equiv="refresh" content="2;url=ecossistema_npj.html">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #005c6b 0%, #00796b 100%);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 2rem;
+        }
+        
+        .container {
+            max-width: 600px;
+            animation: fadeIn 1s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .logo {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            font-weight: 300;
+        }
+        
+        .subtitulo {
+            font-size: 1.2rem;
+            margin-bottom: 2rem;
+            opacity: 0.9;
+            font-style: italic;
+        }
+        
+        .loading {
+            margin: 2rem 0;
+        }
+        
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .texto-loading {
+            font-size: 1rem;
+            opacity: 0.8;
+        }
+        
+        .btn-entrar {
+            display: inline-block;
+            background: white;
+            color: #005c6b;
+            padding: 1rem 2.5rem;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 1.1rem;
+            margin-top: 1.5rem;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .btn-entrar:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .info {
+            margin-top: 3rem;
+            font-size: 0.9rem;
+            opacity: 0.7;
+            line-height: 1.6;
+        }
+        
+        .info strong {
+            display: block;
+            margin-bottom: 0.5rem;
+            opacity: 1;
+        }
+        
+        @media (max-width: 600px) {
+            h1 { font-size: 1.8rem; }
+            .subtitulo { font-size: 1rem; }
+            .logo { font-size: 3rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">🏛️</div>
+        <h1>Ecossistema NPJ/UEPG</h1>
+        <p class="subtitulo">Ouvir, compreender, proteger e guiar</p>
+        
+        <div class="loading">
+            <div class="spinner"></div>
+            <p class="texto-loading">Carregando sistema...</p>
+        </div>
+        
+        <a href="ecossistema_npj.html" class="btn-entrar">
+            🚀 Entrar no Sistema
+        </a>
+        
+        <div class="info">
+            <strong>Núcleo de Prática Jurídica</strong>
+            Universidade Estadual de Ponta Grossa<br>
+            Av. Maria Rita Perpétua da Cruz, s/n, Oficinas<br>
+            Ponta Grossa - PR | (42) 3220-3471
+        </div>
+    </div>
+    
+    <script>
+        // Redirecionamento automático após 2 segundos (fallback)
+        setTimeout(() => {
+            window.location.href = 'ecossistema_npj.html';
+        }, 2000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+  <title>Calculadora Visual de Alimentos | NPJ/UEPG</title>
+  <script src="https://vlibras.gov.br/app/vlibras-plugin.js" defer></script>
+  <style>
+    :root {
+      --fundo: #f9fbfc; --texto: #1e1e1e; --primaria: #005c6b;
+      --primaria-clara: #d4e9ed; --destaque: #c75b2c; --borda: #cccccc;
+      --sombra: 0 4px 12px rgba(0,0,0,0.08); --raio: 14px;
+      --fundo-cartao: #ffffff; --sucesso: #2e7d32; --alerta: #b71c1c;
+      --alerta-fundo: #fff3e0; --necessidade: #1976d2; --possibilidade: #f57c00;
+    }
+    body.modo-alto-contraste {
+      --fundo: #000; --texto: #fff; --primaria: #ffff00;
+      --primaria-clara: #333; --destaque: #ffaa00; --borda: #fff;
+      --fundo-cartao: #111; --sucesso: #00ff00; --alerta: #ff6666;
+      --alerta-fundo: #330000; --necessidade: #66b2ff; --possibilidade: #ffcc80;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: var(--fundo); color: var(--texto);
+      transition: background 0.3s, color 0.3s; min-height: 100vh; line-height: 1.6;
+    }
+    .barra-superior {
+      display: flex; justify-content: space-between; padding:0.5rem 1rem;
+      background: var(--primaria-clara); gap:0.5rem; flex-wrap:wrap;
+    }
+    .btn-barra {
+      background: var(--primaria); color: white; border: none;
+      padding:0.4rem 1rem; border-radius:20px; cursor: pointer; font-weight: bold;
+      display: flex; align-items:center; gap:0.3rem; font-size: 0.9rem;
+    }
+    body.modo-alto-contraste .btn-barra { color: #000; }
+    .container { max-width: 900px; margin:0 auto; padding:1rem; }
+    .cartao {
+      background: var(--fundo-cartao); border-radius: var(--raio);
+      padding:1.8rem; box-shadow: var(--sombra); margin-bottom:1.5rem;
+      border:1px solid var(--borda);
+    }
+    .cartao h2 { color: var(--primaria); margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+    .flex-row { display:flex; gap:1rem; flex-wrap:wrap; align-items:center; }
+    input, select, textarea {
+      padding:0.8rem; border-radius:8px; border:2px solid var(--borda);
+      font-size:1rem; background: var(--fundo); color: var(--texto);
+      width:100%; margin:0.3rem 0 0.8rem; font-family: inherit;
+    }
+    input:focus { border-color: var(--primaria); outline: none; }
+    .btn {
+      padding:0.8rem 1.6rem; border-radius:30px; font-weight:bold;
+      cursor:pointer; border:none; display:inline-flex; align-items:center; gap:0.4rem;
+      font-size: 1rem; transition: all 0.2s;
+    }
+    .btn-primario { background: var(--primaria); color:white; }
+    .btn-primario:hover { filter: brightness(1.15); }
+    .btn-secundario { background:transparent; color:var(--primaria); border:2px solid var(--primaria); }
+    .btn-destaque { background: var(--destaque); color:white; }
+    
+    /* RAIO-X DO CÁLCULO (A GRANDE MELHORIA) */
+    .raio-x-container {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1rem; margin: 1.5rem 0;
+    }
+    .raio-x-card {
+      padding: 1.2rem; border-radius: 12px; border-left: 5px solid;
+      background: var(--fundo-cartao); box-shadow: var(--sombra);
+    }
+    .raio-x-card.necessidade { border-color: var(--necessidade); }
+    .raio-x-card.possibilidade { border-color: var(--possibilidade); }
+    .raio-x-card.equilibrio { border-color: var(--sucesso); background: #e8f5e9; }
+    body.modo-alto-contraste .raio-x-card.equilibrio { background: #003300; }
+    
+    .raio-x-card h4 { font-size: 1rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;}
+    .raio-x-card .valor-grande { font-size: 1.8rem; font-weight: bold; margin: 0.5rem 0; }
+    .raio-x-card .detalhe { font-size: 0.85rem; opacity: 0.8; margin-top: 0.5rem; line-height: 1.4; }
+    
+    .aviso {
+      background: var(--alerta-fundo); border-left:5px solid var(--alerta);
+      padding:1rem; margin:1rem 0; font-size:0.95rem; border-radius: 0 8px 8px 0;
+    }
+    
+    /* GRÁFICO VISUAL */
+    .grafico-container { margin: 1.5rem 0; }
+    .grafico-barra-wrapper {
+      height: 40px; background: #eee; border-radius: 8px; position: relative;
+      overflow: hidden; margin: 0.5rem 0;
+    }
+    body.modo-alto-contraste .grafico-barra-wrapper { background: #333; }
+    .grafico-barra-necessidade {
+      height: 100%; background: var(--necessidade); position: absolute; left: 0; top: 0;
+      opacity: 0.5; transition: width 0.5s ease;
+    }
+    .grafico-barra-faixa {
+      height: 100%; background: var(--sucesso); position: absolute; left: 0; top: 0;
+      transition: width 0.5s ease; display: flex; align-items: center; justify-content: center;
+      color: white; font-weight: bold; font-size: 0.9rem;
+    }
+    
+    .legenda-grafico { display: flex; gap: 1.5rem; font-size: 0.85rem; margin-top: 0.5rem; flex-wrap: wrap;}
+    .legenda-item { display: flex; align-items: center; gap: 0.3rem; }
+    .legenda-cor { width: 15px; height: 15px; border-radius: 3px; }
+    
+    .termo-resumo {
+      background: var(--primaria-clara); padding: 1.5rem; border-radius: 12px;
+      margin-top: 1.5rem; border: 2px dashed var(--primaria);
+    }
+
+    @media print { 
+      .barra-superior, .btn, .aviso { display:none; } 
+      .cartao { box-shadow: none; border: 1px solid #ccc; }
+    }
+  </style>
+</head>
+<body>
+  <div class="barra-superior">
+    <button class="btn-barra" onclick="window.location.href='ecossistema_npj.html'">🏛️ Voltar ao Hub</button>
+    <button class="btn-barra" onclick="toggleContraste()" aria-label="Alternar alto contraste">◐ Contraste</button>
+    <button class="btn-barra" onclick="window.print()" aria-label="Imprimir">🖨️ Imprimir</button>
+  </div>
+  
+  <div vw class="enabled">
+    <div vw-access-button class="active"></div>
+    <div vw-plugin-wrapper><div class="vw-plugin-top-wrapper"></div></div>
+  </div>
+
+  <main class="container">
+    <div class="cartao">
+      <h1 style="color:var(--primaria); display: flex; align-items: center; gap: 0.5rem;">🧮 Calculadora Visual de Alimentos</h1>
+      <p><em>Simulador pedagógico — uso exclusivo em mediação supervisionada pelo NPJ/UEPG.</em></p>
+      <div class="aviso">
+        ⚠️ <strong>Atenção (Estagiário):</strong> Esta ferramenta fornece uma <strong>estimativa educacional</strong> baseada no trinômio <em>Necessidade-Possibilidade-Proporcionalidade</em>. O valor final depende da análise concreta do caso. <strong>Use esta tela junto com as partes</strong> para explicar como os valores são construídos, gerando transparência e reduzindo conflitos.
+      </div>
+    </div>
+
+    <!-- SEÇÃO 1: NECESSIDADE -->
+    <div class="cartao">
+      <h2>🍽️ 1. A Conta da Criança (Necessidade)</h2>
+      <p>Quanto custa o mês de quem recebe a pensão?</p>
+      <label>Número de filhos que pedirão pensão:</label>
+      <input type="number" id="numDependentes" min="1" value="1">
+      
+      <label>Gasto mensal com alimentação (por filho):</label>
+      <input type="number" id="gastoAlimentacao" min="0" step="50" value="400" placeholder="R$">
+      <small style="color:#666; display:block; margin-top:-0.5rem; margin-bottom:1rem;">💡 Dica: Considere mercado, feira, lanches e refeições escolares.</small>
+      
+      <label>Outros gastos essenciais (escola, saúde, roupa) - Total geral:</label>
+      <input type="number" id="outrosGastos" min="0" step="50" value="300" placeholder="R$">
+    </div>
+
+    <!-- SEÇÃO 2: POSSIBILIDADE -->
+    <div class="cartao">
+      <h2>💼 2. O Bolso de quem Paga (Possibilidade)</h2>
+      <p>Qual a realidade financeira do alimentante sem comprometer sua própria dignidade?</p>
+      
+      <label>Renda líquida mensal (o que cai na conta):</label>
+      <input type="number" id="rendaAlimentante" min="0" step="100" value="2500" placeholder="R$">
+      
+      <label>Outros dependentes (ex: filhos de outro relacionamento que moram com ele):</label>
+      <input type="number" id="outrosDependentes" min="0" value="0">
+      
+      <label>Dívidas fixas comprovadas (empréstimos, aluguel onde mora):</label>
+      <input type="number" id="outrasObrigacoes" min="0" step="50" value="500" placeholder="R$">
+    </div>
+
+    <!-- SEÇÃO 3: RESULTADO TRANSPARENTE -->
+    <div class="cartao">
+      <h2>⚖️ 3. O Raio-X do Equilíbrio</h2>
+      <button class="btn btn-primario" id="btnCalcular" style="width: 100%; justify-content: center; font-size: 1.1rem; padding: 1rem;">
+        🔍 Mostrar como chegamos ao valor
+      </button>
+      
+      <div id="resultadoSimulacao" style="margin-top:1.5rem;"></div>
+      
+      <div id="areaTermo" style="display:none;">
+        <button class="btn btn-destaque" id="btnGerarResumo" style="width: 100%; justify-content: center; margin-top:1rem;">
+          📝 Salvar no Termo de Mediação
+        </button>
+        <div id="resumoTermo"></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    function toggleContraste() {
+      document.body.classList.toggle('modo-alto-contraste');
+    }
+
+    const formatReal = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+    document.getElementById('btnCalcular').addEventListener('click', () => {
+      // 1. Coleta de Dados
+      const numDep = parseInt(document.getElementById('numDependentes').value) || 1;
+      const gastoAlim = parseFloat(document.getElementById('gastoAlimentacao').value) || 0;
+      const outrosGastos = parseFloat(document.getElementById('outrosGastos').value) || 0;
+      const renda = parseFloat(document.getElementById('rendaAlimentante').value) || 0;
+      const outrosDep = parseInt(document.getElementById('outrosDependentes').value) || 0;
+      const outrasObr = parseFloat(document.getElementById('outrasObrigacoes').value) || 0;
+
+      if (renda <= 0) {
+        document.getElementById('resultadoSimulacao').innerHTML = '<div class="aviso">⚠️ Informe uma renda líquida válida para continuar.</div>';
+        return;
+      }
+
+      // 2. Lógica do Trinômio (Transparente)
+      
+      // A) NECESSIDADE
+      const custoAlimentacao = gastoAlim * numDep;
+      const necessidadeTotal = custoAlimentacao + outrosGastos;
+      const necessidadePorFilho = necessidadeTotal / numDep;
+
+      // B) POSSIBILIDADE
+      // A lei e a jurisprudência entendem que ninguém pode pagar pensão se passar fome.
+      // Reservamos 30% da renda para o sustento digno do pagador (mínimo existencial).
+      const reservaDigna = renda * 0.30; 
+      const rendaLivre = renda - reservaDigna - outrasObr;
+      
+      // Dividimos a renda livre por todos os dependentes (os que pedem + os que já tem)
+      const totalDependentes = numDep + outrosDep;
+      const capacidadeRealPorFilho = rendaLivre / totalDependentes;
+
+      // C) PROPORCIONALIDADE (O ENCONTRO)
+      // O valor não pode ser maior que a necessidade, nem maior que a capacidade.
+      // A jurisprudência do STJ costuma trabalhar com faixas de 15% a 30% da renda líquida.
+      const pisoJurisprudencia = renda * 0.15 / totalDependentes;
+      const tetoJurisprudencia = renda * 0.30 / totalDependentes;
+
+      // A faixa sugerida é o "ponto doce":
+      let valorMinimo = Math.max(pisoJurisprudencia, Math.min(necessidadePorFilho, capacidadeRealPorFilho * 0.8));
+      let valorMaximo = Math.min(tetoJurisprudencia, necessidadePorFilho, capacidadeRealPorFilho);
+      
+      // Ajuste de segurança
+      if (valorMinimo > valorMaximo) valorMinimo = valorMaximo * 0.8;
+      if (valorMaximo <= 0) valorMaximo = pisoJurisprudencia;
+
+      // 3. Renderização Visual (O Raio-X)
+      const percNecessidade = Math.min((necessidadeTotal / renda) * 100, 100);
+      const percMin = (valorMinimo / renda) * 100;
+      const percMax = (valorMaximo / renda) * 100;
+
+      let html = `
+        <div class="raio-x-container">
+          <div class="raio-x-card necessidade">
+            <h4 style="color: var(--necessidade);">🍽️ A Conta da Criança</h4>
+            <div class="valor-grande" style="color: var(--necessidade);">${formatReal(necessidadePorFilho)}</div>
+            <div class="detalhe">
+              É o custo mensal de vida de cada filho.<br>
+              <strong>Soma total:</strong> ${formatReal(necessidadeTotal)} (${numDep} filho(s))<br>
+              <em>Inclui: ${formatReal(custoAlimentacao)} de mercado + ${formatReal(outrosGastos)} de outras contas.</em>
+            </div>
+          </div>
+
+          <div class="raio-x-card possibilidade">
+            <h4 style="color: var(--possibilidade);">💼 O Bolso do Pagador</h4>
+            <div class="valor-grande" style="color: var(--possibilidade);">${formatReal(capacidadeRealPorFilho)}</div>
+            <div class="detalhe">
+              Quanto sobra para cada filho sem tirar o sustento de quem paga?<br>
+              <strong>Renda:</strong> ${formatReal(renda)}<br>
+              <em>(-)</em> Reserva Digna (30%): ${formatReal(reservaDigna)}<br>
+              <em>(-)</em> Dívidas: ${formatReal(outrasObr)}<br>
+              <em>(÷)</em> ${totalDependentes} dependentes no total.
+            </div>
+          </div>
+
+          <div class="raio-x-card equilibrio">
+            <h4 style="color: var(--sucesso);">⚖️ A Faixa Justa (Sugestão)</h4>
+            <div class="valor-grande" style="color: var(--sucesso);">${formatReal(valorMinimo)} - ${formatReal(valorMaximo)}</div>
+            <div class="detalhe">
+              O ponto de equilíbrio entre o que a criança precisa e o que o pagador pode.<br>
+              <strong>Percentual da renda:</strong> ${percMin.toFixed(1)}% a ${percMax.toFixed(1)}%<br>
+              <em>Baseado no entendimento do STJ (entre 15% e 30% dos rendimentos).</em>
+            </div>
+          </div>
+        </div>
+
+        <div class="grafico-container">
+          <h4>📊 Comparativo Visual (Em relação à Renda de ${formatReal(renda)})</h4>
+          <div class="grafico-barra-wrapper">
+            <div class="grafico-barra-necessidade" style="width: ${percNecessidade}%;"></div>
+            <div class="grafico-barra-faixa" style="width: ${percMax}%; background: linear-gradient(90deg, var(--sucesso) ${((percMin/percMax)*100)}%, rgba(0,0,0,0.2) ${((percMin/percMax)*100)}%);">
+              <span style="margin-left: ${((percMin/percMax)*50)}%;">FAIXA SUGERIDA</span>
+            </div>
+          </div>
+          <div class="legenda-grafico">
+            <div class="legenda-item"><div class="legenda-cor" style="background: var(--necessidade); opacity: 0.5;"></div> Custo Total da Criança (${percNecessidade.toFixed(1)}% da renda)</div>
+            <div class="legenda-item"><div class="legenda-cor" style="background: var(--sucesso);"></div> Faixa de Alimentos Sugerida</div>
+          </div>
+        </div>
+
+        <div class="aviso" style="background: #e3f2fd; border-color: var(--primaria);">
+          💡 <strong>Como explicar isso às partes?</strong><br>
+          "Nós não chutamos um valor. Nós olhamos quanto a criança custa (${formatReal(necessidadePorFilho)}) e quanto o pai/mãe pode dar sem passar fome (${formatReal(capacidadeRealPorFilho)}). O valor justo está no meio, entre <strong>${formatReal(valorMinimo)}</strong> e <strong>${formatReal(valorMaximo)}</strong>. Isso protege os dois lados."
+        </div>
+      `;
+
+      document.getElementById('resultadoSimulacao').innerHTML = html;
+      document.getElementById('areaTermo').style.display = 'block';
+
+      // Guardar dados para o Termo de Mediação
+      const dadosCalculadora = {
+        numDep, necessidadePorFilho, capacidadeRealPorFilho, valorMinimo, valorMaximo,
+        renda, timestamp: new Date().toISOString()
+      };
+      localStorage.setItem('npj_calculadora_alimentos', JSON.stringify(dadosCalculadora));
+    });
+
+    document.getElementById('btnGerarResumo').addEventListener('click', () => {
+      const dados = JSON.parse(localStorage.getItem('npj_calculadora_alimentos') || 'null');
+      if (!dados) return;
+
+      document.getElementById('resumoTermo').innerHTML = `
+        <div class="termo-resumo">
+          <h3>📝 Cláusula Sugerida para o Termo de Mediação</h3>
+          <p>As partes, assistidas pelo NPJ/UEPG, utilizaram o simulador pedagógico de alimentos e, reconhecendo o binômio necessidade-possibilidade, fixam o valor provisório/definitivo em:</p>
+          <p style="font-size: 1.2rem; text-align: center; font-weight: bold; margin: 1rem 0; color: var(--sucesso);">
+            ENTRE ${formatReal(dados.valorMinimo)} E ${formatReal(dados.valorMaximo)} POR FILHO(A)
+          </p>
+          <p><strong>Base de cálculo:</strong> Renda líquida de ${formatReal(dados.renda)}.</p>
+          <p><strong>Forma de pagamento:</strong> [PACTUAR - Ex: Depósito em conta até o dia 05 de cada mês]</p>
+          <p><strong>13º e Férias:</strong> [PACTUAR - Ex: Pagamento proporcional junto às férias escolares]</p>
+          <p><strong>Índice de Correção:</strong> [PACTUAR - Ex: INPC acumulado]</p>
+          <div class="flex-row" style="margin-top: 1rem;">
+            <button class="btn btn-secundario" onclick="window.location.href='ecossistema_npj.html'">✅ Ir para o Painel do Estagiário</button>
+          </div>
+        </div>
+      `;
+    });
+
+    // VLibras
+    new window.VLibras.Widget('https://vlibras.gov.br/app');
+  </script>
+</body>
+</html>

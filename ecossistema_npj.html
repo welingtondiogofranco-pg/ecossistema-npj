@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>Ecossistema NPJ/UEPG — Acolhimento, Estagiário, Segurança & Estatística</title>
+    <script src="https://vlibras.gov.br/app/vlibras-plugin.js" defer></script>
+    <style>
+        :root {
+            --fundo: #f5f7fa; --texto: #1e1e1e; --primaria: #005c6b;
+            --primaria-clara: #d4e9ed; --destaque: #c75b2c; --borda: #cccccc;
+            --sombra: 0 4px 16px rgba(0, 0, 0, 0.07); --raio: 14px;
+            --transicao: 0.3s ease; --fundo-cartao: #ffffff;
+            --sucesso: #2e7d32; --alerta: #b71c1c; --alerta-fundo: #fff3e0;
+            --saida-rapida: #6d4c41;
+        }
+        body.modo-alto-contraste {
+            --fundo: #000000; --texto: #ffffff; --primaria: #ffff00;
+            --primaria-clara: #333333; --destaque: #ffaa00; --borda: #ffffff;
+            --fundo-cartao: #111111; --sucesso: #00ff00; --alerta: #ff6666;
+            --alerta-fundo: #330000; --saida-rapida: #ffcc00;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--fundo); color: var(--texto);
+            transition: background var(--transicao), color var(--transicao);
+            line-height: 1.6; min-height: 100vh;
+        }
+        .barra-superior {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0.5rem 1rem; background: var(--primaria-clara);
+            flex-wrap: wrap; gap: 0.4rem; position: sticky; top: 0; z-index: 100;
+        }
+        .barra-superior .grupo-esq, .barra-superior .grupo-dir { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
+        .btn-barra {
+            background: var(--primaria); color: white; border: none;
+            padding: 0.4rem 1rem; border-radius: 20px; cursor: pointer;
+            font-weight: bold; font-size: 0.85rem; display: flex;
+            align-items: center; gap: 0.3rem; transition: all var(--transicao);
+            text-decoration: none; white-space: nowrap;
+        }
+        .btn-barra:hover { filter: brightness(1.2); }
+        body.modo-alto-contraste .btn-barra { background: var(--primaria); color: #000; }
+        .btn-saida-rapida { background: var(--saida-rapida) !important; animation: pulsar 2s infinite; }
+        @keyframes pulsar { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+        
+        .container { max-width: 960px; margin: 0 auto; padding: 1rem; }
+        
+        .hub-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; margin-top: 2rem; }
+        .hub-card {
+            background: var(--fundo-cartao); border-radius: var(--raio); padding: 2rem 1.5rem;
+            box-shadow: var(--sombra); border: 1px solid var(--borda); cursor: pointer;
+            transition: all var(--transicao); text-align: center;
+            display: flex; flex-direction: column; align-items: center; gap: 0.8rem;
+        }
+        .hub-card:hover, .hub-card:focus { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); border-color: var(--primaria); outline: 3px solid var(--destaque); }
+        .hub-card .icone { font-size: 3rem; }
+        .hub-card h3 { color: var(--primaria); font-size: 1.3rem; }
+        .hub-card p { font-size: 0.95rem; color: var(--texto); opacity: 0.8; }
+
+        .secao { display: none; }
+        .secao.ativa { display: block; }
+        
+        .cartao {
+            background: var(--fundo-cartao); border-radius: var(--raio); padding: 2rem;
+            box-shadow: var(--sombra); margin-bottom: 1.5rem; border: 1px solid var(--borda);
+        }
+        .cartao h2 { font-size: 1.6rem; margin-bottom: 1.2rem; color: var(--primaria); display: flex; align-items: center; gap: 0.5rem; }
+
+        .wizard { display: flex; justify-content: space-between; margin: 1.5rem 0 2rem; list-style: none; padding: 0; position: relative; }
+        .wizard::before { content: ''; position: absolute; top: 15px; left: 0; right: 0; height: 3px; background: var(--borda); z-index: 0; }
+        .wizard li { display: flex; flex-direction: column; align-items: center; z-index: 1; flex: 1; text-align: center; font-size: 0.75rem; font-weight: 600; color: var(--borda); }
+        .wizard li.ativo { color: var(--primaria); }
+        .wizard li.concluido { color: var(--sucesso); }
+        .wizard .circulo { width: 30px; height: 30px; border-radius: 50%; background: var(--fundo-cartao); border: 3px solid var(--borda); display: flex; align-items: center; justify-content: center; margin-bottom: 0.3rem; font-weight: bold; position: relative; z-index: 1; }
+        .wizard li.ativo .circulo { border-color: var(--primaria); background: var(--primaria); color: white; }
+        .wizard li.concluido .circulo { border-color: var(--sucesso); background: var(--sucesso); color: white; }
+
+        .emoji-grid { display: flex; flex-wrap: wrap; gap: 0.8rem; justify-content: center; margin: 1.5rem 0; }
+        .emoji-option { font-size: 2.4rem; background: var(--fundo-cartao); border-radius: 50%; width: 70px; height: 70px; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 3px solid transparent; transition: all var(--transicao); }
+        .emoji-option.selecionado { border-color: var(--primaria); background: var(--primaria-clara); transform: scale(1.1); }
+        
+        .input-texto, textarea { width: 100%; padding: 0.9rem; border-radius: 10px; border: 2px solid var(--borda); font-size: 1rem; background: var(--fundo); color: var(--texto); margin: 0.5rem 0 1rem; font-family: inherit; }
+        .input-texto:focus, textarea:focus { border-color: var(--primaria); outline: none; }
+        
+        .radio-group, .check-group { display: flex; flex-direction: column; gap: 0.8rem; margin: 1rem 0; }
+        .radio-group label, .check-group label { display: flex; align-items: center; gap: 0.5rem; font-size: 1.05rem; cursor: pointer; }
+        
+        .badge { background: var(--primaria); color: white; padding: 0.3rem 0.8rem; border-radius: 20px; font-size: 0.8rem; font-weight: bold; display: inline-block; }
+        .token-display { background: var(--primaria-clara); padding: 0.8rem; border-radius: 10px; font-family: monospace; font-size: 1.1rem; word-break: break-all; text-align: center; margin: 1rem 0; font-weight: bold; }
+        
+        .alerta-urgencia { background: var(--alerta-fundo); border-left: 5px solid var(--alerta); padding: 1rem; border-radius: 8px; margin: 1rem 0; }
+        
+        .btn { padding: 0.7rem 1.6rem; border-radius: 30px; font-weight: bold; font-size: 1rem; cursor: pointer; border: none; transition: all var(--transicao); display: inline-flex; align-items: center; gap: 0.4rem; text-decoration: none; }
+        .btn-primario { background: var(--primaria); color: white; }
+        .btn-secundario { background: transparent; color: var(--primaria); border: 2px solid var(--primaria); }
+        .btn-destaque { background: var(--destaque); color: white; }
+        
+        .botoes-navegacao { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1.5rem; flex-wrap: wrap; }
+        .assinatura-linha { border-top: 1px solid var(--texto); width: 200px; margin: 2rem 0 0.5rem; text-align: center; padding-top: 0.3rem; font-size: 0.9rem; }
+        
+        .traducao-reversa { background: #e8f5e9; border: 2px dashed var(--sucesso); padding: 1rem; border-radius: 8px; margin-top: 1rem; }
+        body.modo-alto-contraste .traducao-reversa { background: #002200; border-color: var(--sucesso); }
+        .traducao-reversa label { color: var(--sucesso); font-weight: bold; }
+
+        .doc-visual-area { border: 2px solid var(--borda); padding: 2rem; background: white; color: black; margin-top: 1rem; border-radius: 8px; }
+        .doc-visual-area h3 { margin: 1.5rem 0 0.5rem; color: var(--primaria); border-bottom: 1px solid #ccc; padding-bottom: 0.5rem;}
+        .doc-visual-area .pictograma { font-size: 1.5rem; margin-right: 0.5rem; vertical-align: middle; }
+
+        .barra-estatistica { display: flex; align-items: center; gap: 0.5rem; margin: 0.8rem 0; }
+        .barra-preenchida { height: 30px; background: var(--primaria); border-radius: 6px; transition: width 0.5s ease; min-width: 4px; }
+        .contador { font-weight: bold; font-size: 1.2rem; color: var(--primaria); }
+
+        .aviso-seguranca { background: #ffebee; border: 2px dashed var(--alerta); padding: 1rem; border-radius: 10px; text-align: center; margin-bottom: 1rem; font-weight: bold; }
+        body.modo-alto-contraste .aviso-seguranca { background: #440000; border-color: var(--alerta); color: #ffffff; }
+
+        .flex-row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+
+        .calculadora-dados { background: #e8f5e9; padding: 1rem; border-radius: 8px; margin: 1rem 0; border-left: 4px solid var(--sucesso); }
+        .calculadora-dados h4 { color: var(--sucesso); margin-bottom: 0.5rem; }
+
+        @media print {
+            body { background: white; color: black; }
+            .barra-superior, .botoes-navegacao, .wizard, .btn, .btn-barra, #btnSaidaRapida, .traducao-reversa { display: none !important; }
+            .cartao { box-shadow: none; border: none; padding: 0; margin-bottom: 0; page-break-inside: avoid; }
+            .doc-visual-area { border: none; padding: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="barra-superior">
+        <div class="grupo-esq">
+            <button class="btn-barra" onclick="navegarPara('hub')" aria-label="Voltar ao início">🏛️ Início</button>
+            <button class="btn-barra" id="toggleContraste" aria-label="Alternar alto contraste">◐ Contraste</button>
+            <button class="btn-barra" onclick="window.print()" aria-label="Imprimir página">🖨️ Imprimir</button>
+        </div>
+        <div class="grupo-dir">
+            <button class="btn-barra btn-saida-rapida" id="btnSaidaRapida" onclick="saidaRapida()" title="Sair rapidamente do site (Fuga Rápida)">🚪 SAIR RÁPIDO</button>
+        </div>
+    </div>
+
+    <div vw class="enabled">
+        <div vw-access-button class="active"></div>
+        <div vw-plugin-wrapper><div class="vw-plugin-top-wrapper"></div></div>
+    </div>
+
+    <main class="container" aria-live="polite">
+        <!-- HUB -->
+        <div class="secao ativa" id="secaoHub">
+            <div style="text-align:center; margin:2rem 0 1rem;">
+                <h1 style="color:var(--primaria); font-size:2.2rem;">🏛️ Ecossistema NPJ/UEPG</h1>
+                <p style="font-style:italic; color:var(--destaque);">Ouvir, compreender, proteger e guiar</p>
+            </div>
+            <div class="hub-grid">
+                <div class="hub-card" onclick="navegarPara('portal')" onkeydown="if(event.key==='Enter') navegarPara('portal')" tabindex="0" role="button" aria-label="Portal do Acolhimento para assistidos">
+                    <div class="icone">🤲</div>
+                    <h3>Portal do Acolhimento</h3>
+                    <p>Jornada do assistido: escuta, triagem, agendamento e documento visual.</p>
+                </div>
+                <div class="hub-card" onclick="navegarPara('painel')" onkeydown="if(event.key==='Enter') navegarPara('painel')" tabindex="0" role="button" aria-label="Painel do Estagiário">
+                    <div class="icone">📋</div>
+                    <h3>Painel do Estagiário</h3>
+                    <p>Consulte tokens, organize a Capa de Empatia e gere documentos.</p>
+                </div>
+                <div class="hub-card" onclick="window.open('calculadora_alimentos.html', '_blank')" onkeydown="if(event.key==='Enter') window.open('calculadora_alimentos.html', '_blank')" tabindex="0" role="button" aria-label="Calculadora Visual de Alimentos">
+                    <div class="icone">🧮</div>
+                    <h3>Calculadora de Alimentos</h3>
+                    <p>Simulador pedagógico para mediação de pensão alimentícia.</p>
+                </div>
+                <div class="hub-card" onclick="navegarPara('estatisticas')" onkeydown="if(event.key==='Enter') navegarPara('estatisticas')" tabindex="0" role="button" aria-label="Estatísticas anônimas de sentimentos">
+                    <div class="icone">📊</div>
+                    <h3>Estatísticas Anônimas</h3>
+                    <p>Pesquisa: emoções captadas de forma ética (dados agregados).</p>
+                </div>
+                <div class="hub-card" onclick="navegarPara('debug')" onkeydown="if(event.key==='Enter') navegarPara('debug')" tabindex="0" role="button" aria-label="Painel de Debug">
+                    <div class="icone">🔧</div>
+                    <h3>Debug</h3>
+                    <p>Visualizar dados salvos e diagnosticar problemas.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- PORTAL -->
+        <div class="secao" id="secaoPortal">
+            <div class="cartao" style="text-align:center;">
+                <h2>🤲 Portal do Acolhimento</h2>
+                <p>Bem-vindo(a). Este espaço é seguro e sigiloso.</p>
+            </div>
+            <ul class="wizard" id="wizardPortal">
+                <li class="ativo" data-step="1"><span class="circulo">1</span>Escuta</li>
+                <li data-step="2"><span class="circulo">2</span>Triagem</li>
+                <li data-step="3"><span class="circulo">3</span>Agendamento</li>
+                <li data-step="4"><span class="circulo">4</span>Capa Empática</li>
+                <li data-step="5"><span class="circulo">5</span>Documento</li>
+            </ul>
+            <div class="cartao" id="conteudoPortal"></div>
+            <div class="botoes-navegacao" id="botoesPortal"></div>
+        </div>
+
+        <!-- PAINEL -->
+        <div class="secao" id="secaoPainel">
+            <div class="cartao">
+                <h2>📋 Painel do Estagiário Empático</h2>
+                <div class="flex-row" style="margin-bottom:1rem;">
+                    <input type="text" id="inputTokenPainel" class="input-texto" placeholder="Código do agendamento (token)" style="flex:2;">
+                    <button class="btn btn-primario" id="btnBuscarPainel">🔍 Buscar</button>
+                    <button class="btn btn-secundario" id="btnSimularPainel">🧪 Simular caso</button>
+                </div>
+                <div id="resultadoPainel"></div>
+            </div>
+        </div>
+
+        <!-- ESTATÍSTICAS -->
+        <div class="secao" id="secaoEstatisticas">
+            <div class="cartao">
+                <h2>📊 Estatísticas de Sentimentos (Anônimas)</h2>
+                <p>Dados coletados de forma ética, sem identificação pessoal, para fins de pesquisa acadêmica (PPGD/UEPG).</p>
+                <div id="graficoEstatisticas"></div>
+                <button class="btn btn-secundario" id="btnAtualizarStats" style="margin-top:1rem;">🔄 Atualizar dados</button>
+                <button class="btn btn-destaque" id="btnExportarStats" style="margin-top:1rem;">📥 Exportar CSV (pesquisa)</button>
+            </div>
+        </div>
+
+        <!-- DEBUG -->
+        <div class="secao" id="secaoDebug">
+            <div class="cartao">
+                <h2>🔧 Painel de Debug (Desenvolvedor)</h2>
+                <p>Visualize o que está salvo no navegador e o estado atual do sistema.</p>
+                <div id="debugContent"></div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        (function() {
+            const statePortal = {
+                passoAtual: 1, totalPassos: 5, modoAnonimo: false, sentimento: null,
+                descricaoInicial: '', areaDireito: '', urgencia: false, envolvimentoCrianca: false,
+                projetoDirecionado: '', documentosSelecionados: [], agendamentoData: '', agendamentoHora: '',
+                tokenAgendamento: '', capaEmpatia: { resumoAssistido: '', linhaTempo: [], traducaoReversa: '',
+                resumoTecnico: { partes: '', causaPedir: '', provas: '', pedido: '' } },
+                tipoDocumentoFinal: 'guia', tokenDocumento: ''
+            };
+
+            const projetosInfo = {
+                SEAJ: { nome: 'SEAJ - Assistência Jurídica Geral', descricao: 'Direito civil, família, consumidor e previdenciário.', documentos: ['RG e CPF', 'Comprovante de residência', 'Comprovante de renda', 'Documentos do caso'] },
+                NUMAPE: { nome: 'NUMAPE - Violência Doméstica', descricao: 'Acolhimento para mulheres em situação de violência.', documentos: ['RG e CPF', 'Comprovante de residência', 'Boletim de ocorrência (se houver)', 'Fotos/prints (se houver)'] },
+                NEDDIJ: { nome: 'NEDDIJ - Infância e Juventude', descricao: 'Direitos de crianças e adolescentes.', documentos: ['Certidão de nascimento', 'RG/CPF dos responsáveis', 'Comprovante de residência', 'Documentos escolares'] },
+                CEJUSC: { nome: 'CEJUSC - Mediação e Conciliação', descricao: 'Resolução consensual de conflitos.', documentos: ['RG e CPF', 'Comprovante de residência', 'Documentos do conflito'] }
+            };
+
+            function navegarPara(secao) {
+                document.querySelectorAll('.secao').forEach(s => s.classList.remove('ativa'));
+                const mapa = { hub: 'secaoHub', portal: 'secaoPortal', painel: 'secaoPainel', estatisticas: 'secaoEstatisticas', debug: 'secaoDebug' };
+                document.getElementById(mapa[secao] || 'secaoHub').classList.add('ativa');
+                if (secao === 'portal') renderizarPortal();
+                if (secao === 'painel') prepararPainel();
+                if (secao === 'estatisticas') renderizarEstatisticas();
+                if (secao === 'debug') renderizarDebug();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+            window.navegarPara = navegarPara;
+
+            function saidaRapida() { window.location.replace('https://www.google.com'); }
+            window.saidaRapida = saidaRapida;
+
+            document.getElementById('toggleContraste').addEventListener('click', () => document.body.classList.toggle('modo-alto-contraste'));
+
+            // PORTAL
+            function atualizarWizardPortal() {
+                document.querySelectorAll('#wizardPortal li').forEach(li => {
+                    const stepNum = parseInt(li.getAttribute('data-step'));
+                    li.classList.remove('ativo', 'concluido');
+                    if (stepNum === statePortal.passoAtual) li.classList.add('ativo');
+                    else if (stepNum < statePortal.passoAtual) li.classList.add('concluido');
+                });
+            }
+
+            function renderizarPortal() {
+                atualizarWizardPortal();
+                const conteudo = document.getElementById('conteudoPortal');
+                const botoes = document.getElementById('botoesPortal');
+                switch (statePortal.passoAtual) {
+                    case 1: renderPasso1(conteudo, botoes); break;
+                    case 2: renderPasso2(conteudo, botoes); break;
+                    case 3: renderPasso3(conteudo, botoes); break;
+                    case 4: renderPasso4(conteudo, botoes); break;
+                    case 5: renderPasso5(conteudo, botoes); break;
+                }
+            }
+
+            function prox() { if (statePortal.passoAtual < 5) { statePortal.passoAtual++; renderizarPortal(); } }
+            function volt() { if (statePortal.passoAtual > 1) { statePortal.passoAtual--; renderizarPortal(); } }
+            window.volt = volt;
+
+            function renderPasso1(c, b) {
+                const sens = [{e:'😟',l:'Ansioso(a)'},{e:'😢',l:'Triste'},{e:'😠',l:'Com raiva'},{e:'🤞',l:'Esperançoso(a)'},{e:'😕',l:'Confuso(a)'},{e:'😐',l:'Neutro(a)'}];
+                let html = `<h2>💬 Como você está se sentindo?</h2>
+                <p>Escolha o ícone que mais representa seu sentimento agora.</p>
+                <div class="emoji-grid" role="radiogroup">`;
+                sens.forEach(s => {
+                    html += `<button class="emoji-option${statePortal.sentimento===s.l?' selecionado':''}" data-s="${s.l}" aria-label="${s.l}" role="radio">${s.e}</button>`;
+                });
+                html += `</div>
+                <label for="descIni">Conte brevemente o que trouxe você aqui:</label>
+                <textarea id="descIni" rows="3" maxlength="500">${statePortal.descricaoInicial}</textarea>
+                <div style="display:flex; gap:1rem; flex-wrap:wrap; align-items:center;">
+                    <label><input type="checkbox" id="modoAnonimo" ${statePortal.modoAnonimo?'checked':''}> Desejo permanecer anônimo(a) para estatísticas</label>
+                </div>
+                <p style="font-size:0.8rem; color:#666; margin-top:1rem; font-style:italic;">Ao continuar, você concorda que seus dados de emoção sejam usados de forma anônima para pesquisas de melhoria do atendimento (LGPD).</p>`;
+                c.innerHTML = html;
+                
+                document.querySelectorAll('.emoji-option').forEach(btn => btn.addEventListener('click', function() {
+                    document.querySelectorAll('.emoji-option').forEach(x => x.classList.remove('selecionado'));
+                    this.classList.add('selecionado');
+                    statePortal.sentimento = this.getAttribute('data-s');
+                }));
+                document.getElementById('descIni').addEventListener('input', e => statePortal.descricaoInicial = e.target.value);
+                document.getElementById('modoAnonimo').addEventListener('change', e => statePortal.modoAnonimo = e.target.checked);
+                
+                b.innerHTML = `<div></div><button class="btn btn-primario" id="btnP1">Iniciar Triagem →</button>`;
+                document.getElementById('btnP1').addEventListener('click', () => {
+                    if (!statePortal.sentimento && !statePortal.modoAnonimo) { alert('Selecione um sentimento ou marque anonimato.'); return; }
+                    if (statePortal.modoAnonimo) {
+                        const stats = JSON.parse(localStorage.getItem('npj_stats') || '[]');
+                        stats.push({ s: statePortal.sentimento || 'n/i', d: new Date().toISOString() });
+                        localStorage.setItem('npj_stats', JSON.stringify(stats));
+                    }
+                    prox();
+                });
+            }
+
+            function renderPasso2(c, b) {
+                let html = `<h2>🔍 Triagem Rápida</h2>
+                <fieldset style="border:none;"><legend>1. Área do seu caso:</legend><div class="radio-group">`;
+                ['Família (divórcio, pensão, guarda)', 'Violência Doméstica', 'Criança/Adolescente', 'Consumidor', 'Outro'].forEach(a => {
+                    html += `<label><input type="radio" name="area" value="${a}" ${statePortal.areaDireito===a?'checked':''}> ${a}</label>`;
+                });
+                html += `</div></fieldset>
+                <fieldset style="border:none;"><legend>2. Urgência?</legend><div class="radio-group">
+                <label><input type="radio" name="urg" value="sim" ${statePortal.urgencia?'checked':''}> Sim, preciso de ajuda urgente</label>
+                <label><input type="radio" name="urg" value="nao" ${!statePortal.urgencia?'checked':''}> Não, posso aguardar</label></div></fieldset>
+                <fieldset style="border:none;"><legend>3. Envolve crianças ou adolescentes?</legend><div class="radio-group">
+                <label><input type="radio" name="cri" value="sim" ${statePortal.envolvimentoCrianca?'checked':''}> Sim</label>
+                <label><input type="radio" name="cri" value="nao" ${!statePortal.envolvimentoCrianca?'checked':''}> Não</label></div></fieldset>`;
+                
+                if (statePortal.projetoDirecionado) {
+                    let alertaExtra = '';
+                    if (statePortal.projetoDirecionado === 'NUMAPE') alertaExtra = `<div class="aviso-seguranca" style="margin-top:1rem;">⚠️ <strong>Espaço Seguro.</strong> Se estiver em perigo, use o botão "SAIR RÁPIDO" no topo da tela.</div>`;
+                    html += `<div class="alerta-urgencia"><strong>Projeto sugerido:</strong> ${projetosInfo[statePortal.projetoDirecionado]?.nome}</div>${alertaExtra}`;
+                }
+                c.innerHTML = html;
+
+                function det() {
+                    const a = statePortal.areaDireito;
+                    if (a.includes('Violência')) statePortal.projetoDirecionado = 'NUMAPE';
+                    else if (a.includes('Criança') || statePortal.envolvimentoCrianca) statePortal.projetoDirecionado = 'NEDDIJ';
+                    else if (a.includes('Família') && !statePortal.urgencia) statePortal.projetoDirecionado = 'CEJUSC';
+                    else statePortal.projetoDirecionado = 'SEAJ';
+                    renderizarPortal();
+                }
+                document.querySelectorAll('input[name="area"]').forEach(r => r.addEventListener('change', function() { statePortal.areaDireito = this.value; det(); }));
+                document.querySelectorAll('input[name="urg"]').forEach(r => r.addEventListener('change', function() { statePortal.urgencia = this.value === 'sim'; det(); }));
+                document.querySelectorAll('input[name="cri"]').forEach(r => r.addEventListener('change', function() { statePortal.envolvimentoCrianca = this.value === 'sim'; det(); }));
+
+                b.innerHTML = `<button class="btn btn-secundario" onclick="volt()">← Voltar</button>
+                <button class="btn btn-primario" id="btnP2">Agendamento →</button>`;
+                document.getElementById('btnP2').addEventListener('click', () => {
+                    if (!statePortal.projetoDirecionado) { alert('Responda às perguntas.'); return; }
+                    prox();
+                });
+            }
+
+            function renderPasso3(c, b) {
+                const proj = projetosInfo[statePortal.projetoDirecionado];
+                let html = `<h2>📋 Documentos e Agendamento</h2>
+                <p><span class="badge">${proj.nome}</span> ${proj.descricao}</p>
+                <h3>Checklist de Documentos:</h3><ul class="check-group">`;
+                proj.documentos.forEach(d => {
+                    html += `<li><label><input type="checkbox" value="${d}" ${statePortal.documentosSelecionados.includes(d)?'checked':''}> ${d}</label></li>`;
+                });
+                html += `</ul>
+                <label>Data:</label><input type="date" id="dataAg" class="input-texto" value="${statePortal.agendamentoData}" min="${new Date().toISOString().split('T')[0]}">
+                <label>Horário:</label><input type="time" id="horaAg" class="input-texto" value="${statePortal.agendamentoHora}">`;
+                if (statePortal.tokenAgendamento) html += `<div class="token-display">Token: ${statePortal.tokenAgendamento}</div>`;
+                c.innerHTML = html;
+
+                document.querySelectorAll('.check-group input').forEach(cb => cb.addEventListener('change', function() {
+                    if (this.checked) statePortal.documentosSelecionados.push(this.value);
+                    else statePortal.documentosSelecionados = statePortal.documentosSelecionados.filter(d => d !== this.value);
+                }));
+                document.getElementById('dataAg').addEventListener('change', e => statePortal.agendamentoData = e.target.value);
+                document.getElementById('horaAg').addEventListener('change', e => statePortal.agendamentoHora = e.target.value);
+
+                b.innerHTML = `<button class="btn btn-secundario" onclick="volt()">← Voltar</button>
+                <div class="flex-row">
+                  <button class="btn btn-primario" id="btnConfAg">📅 Confirmar Agendamento</button>
+                  <button class="btn btn-destaque" id="btnAvCapa" style="display:${statePortal.tokenAgendamento?'inline-flex':'none'};">📝 Capa de Empatia →</button>
+                </div>`;
+                document.getElementById('btnConfAg').addEventListener('click', () => {
+                    if (!statePortal.agendamentoData || !statePortal.agendamentoHora) { alert('Escolha data e horário.'); return; }
+                    statePortal.tokenAgendamento = 'NPJ-' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).substring(2, 6).toUpperCase();
+                    const dh = new Date(statePortal.agendamentoData + 'T' + statePortal.agendamentoHora);
+                    const ics = `BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//NPJ/UEPG//PT\nBEGIN:VEVENT\nDTSTART:${dh.toISOString().replace(/-|:|\.\d+/g,'')}\nDTEND:${new Date(dh.getTime()+3600000).toISOString().replace(/-|:|\.\d+/g,'')}\nSUMMARY:Atendimento NPJ - ${proj.nome}\nDESCRIPTION:Token: ${statePortal.tokenAgendamento}\nLOCATION:Av. Maria Rita Perpétua da Cruz, s/n, Oficinas, Ponta Grossa - PR\nEND:VEVENT\nEND:VCALENDAR`;
+                    const blob = new Blob([ics], { type: 'text/calendar' });
+                    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'agendamento_npj.ics'; a.click();
+                    
+                    localStorage.setItem('npj_ativo', JSON.stringify(statePortal));
+                    localStorage.setItem('npj_historico_' + statePortal.tokenAgendamento, JSON.stringify(statePortal));
+                    alert('Agendamento confirmado! Token: ' + statePortal.tokenAgendamento);
+                    renderizarPortal();
+                });
+                document.getElementById('btnAvCapa').addEventListener('click', prox);
+            }
+
+            function renderPasso4(c, b) {
+                let html = `<h2>📝 Capa de Empatia</h2>
+                <p>Organize seu relato. Este documento não é uma petição oficial.</p>
+                <h3>1. Resumo com suas palavras</h3>
+                <textarea id="resumoAss" rows="3">${statePortal.capaEmpatia.resumoAssistido}</textarea>
+                <h3>2. Linha do Tempo</h3><div id="ltContainer">`;
+                statePortal.capaEmpatia.linhaTempo.forEach((e, i) => {
+                    html += `<div class="flex-row" style="margin-bottom:0.5rem;">
+                    <input class="input-texto lt-data" value="${e.data}" placeholder="Data" style="flex:1;" data-i="${i}" data-f="data">
+                    <input class="input-texto lt-desc" value="${e.descricao}" placeholder="O que aconteceu?" style="flex:3;" data-i="${i}" data-f="descricao">
+                    <button class="btn-barra btn-rem-lt" data-i="${i}" style="padding:0.4rem 0.8rem; background:var(--alerta); color:white;">✕</button>
+                    </div>`;
+                });
+                html += `</div><button class="btn btn-secundario" id="btnAddLt">+ Adicionar evento</button>
+                <h3>3. Resumo Técnico (Estagiário)</h3>
+                <label>Partes:</label><input id="partes" class="input-texto" value="${statePortal.capaEmpatia.resumoTecnico.partes}">
+                <label>Causa de pedir:</label><input id="causa" class="input-texto" value="${statePortal.capaEmpatia.resumoTecnico.causaPedir}">
+                <label>Provas:</label><input id="provas" class="input-texto" value="${statePortal.capaEmpatia.resumoTecnico.provas}">
+                <label>Pedido:</label><input id="pedido" class="input-texto" value="${statePortal.capaEmpatia.resumoTecnico.pedido}">`;
+                c.innerHTML = html;
+
+                document.getElementById('resumoAss').addEventListener('input', e => statePortal.capaEmpatia.resumoAssistido = e.target.value);
+                document.getElementById('partes').addEventListener('input', e => statePortal.capaEmpatia.resumoTecnico.partes = e.target.value);
+                document.getElementById('causa').addEventListener('input', e => statePortal.capaEmpatia.resumoTecnico.causaPedir = e.target.value);
+                document.getElementById('provas').addEventListener('input', e => statePortal.capaEmpatia.resumoTecnico.provas = e.target.value);
+                document.getElementById('pedido').addEventListener('input', e => statePortal.capaEmpatia.resumoTecnico.pedido = e.target.value);
+
+                document.querySelectorAll('#ltContainer input').forEach(inp => {
+                    inp.addEventListener('input', function() {
+                        const i = parseInt(this.dataset.i);
+                        const f = this.dataset.f;
+                        statePortal.capaEmpatia.linhaTempo[i][f] = this.value;
+                    });
+                });
+
+                document.getElementById('btnAddLt').addEventListener('click', () => {
+                    statePortal.capaEmpatia.linhaTempo.push({ data: '', descricao: '' });
+                    renderizarPortal();
+                });
+                document.querySelectorAll('.btn-rem-lt').forEach(btn => btn.addEventListener('click', function() {
+                    statePortal.capaEmpatia.linhaTempo.splice(parseInt(this.dataset.i), 1);
+                    renderizarPortal();
+                }));
+
+                b.innerHTML = `<button class="btn btn-secundario" onclick="volt()">← Voltar</button>
+                <div class="flex-row">
+                    <button class="btn btn-secundario" id="btnSalvarCap">💾 Salvar</button>
+                    <button class="btn btn-primario" id="btnP4">Documento Visual →</button>
+                </div>`;
+                document.getElementById('btnSalvarCap').addEventListener('click', () => {
+                    localStorage.setItem('npj_capa', JSON.stringify(statePortal.capaEmpatia));
+                    alert('Rascunho salvo!');
+                });
+                document.getElementById('btnP4').addEventListener('click', () => {
+                    localStorage.setItem('npj_capa', JSON.stringify(statePortal.capaEmpatia));
+                    prox();
+                });
+            }
+
+            function renderPasso5(c, b) {
+                const tipo = statePortal.projetoDirecionado === 'CEJUSC' ? 'termo' : 'guia';
+                statePortal.tipoDocumentoFinal = tipo;
+                if(!statePortal.tokenDocumento) statePortal.tokenDocumento = 'DOC-' + Date.now().toString(36).toUpperCase();
+                
+                let html = `<div class="doc-visual-area">
+                <h2 style="text-align: center; color: #005c6b;">NPJ - Universidade Estadual de Ponta Grossa</h2>
+                <p style="text-align: center; font-size: 0.9rem;">Av. Maria Rita Perpétua da Cruz, s/n, Oficinas - (42) 3220-3471</p>
+                <hr style="margin: 1rem 0;">`;
+                
+                if (tipo === 'termo') {
+                    html += `<h3><span class="pictograma">🤝</span> TERMO DE MEDIAÇÃO VISUAL</h3>
+                    <p><strong>Data:</strong> ${new Date().toLocaleDateString('pt-BR')} | <strong>Token:</strong> ${statePortal.tokenDocumento}</p>
+                    <label>Compromissos:</label><textarea id="comp" class="input-texto" rows="3"></textarea>
+                    <label>Prazo:</label><input id="prazo" class="input-texto">
+                    <label>Consequências:</label><input id="conseq" class="input-texto">`;
+                } else {
+                    html += `<h3><span class="pictograma">🧭</span> GUIA DE ORIENTAÇÃO JURÍDICA</h3>
+                    <p><strong>Data:</strong> ${new Date().toLocaleDateString('pt-BR')} | <strong>Token:</strong> ${statePortal.tokenDocumento}</p>
+                    <label>Resumo da orientação:</label><textarea id="resOr" class="input-texto" rows="3"></textarea>
+                    <label>Próximos passos:</label><textarea id="proxPass" class="input-texto" rows="2"></textarea>
+                    <label>Documentos necessários:</label><input id="docsNec" class="input-texto" value="${statePortal.documentosSelecionados.join(', ')}">`;
+                }
+                html += `<div style="margin-top: 3rem; display: flex; justify-content: space-around;">
+                  <div class="assinatura-linha">Assistido(a)</div>
+                  <div class="assinatura-linha">Estagiário(a)</div>
+                </div></div>`;
+                c.innerHTML = html;
+
+                b.innerHTML = `<button class="btn btn-secundario" onclick="volt()">← Voltar</button>
+                <div class="flex-row">
+                  <button class="btn btn-destaque" onclick="window.print()">🖨️ Imprimir</button>
+                  <button class="btn btn-secundario" onclick="exportar('csv')">📊 CSV</button>
+                  <button class="btn btn-secundario" onclick="exportar('txt')">📄 TXT</button>
+                  <button class="btn btn-primario" id="btnFin">✅ Finalizar</button>
+                </div>`;
+                document.getElementById('btnFin').addEventListener('click', () => {
+                    if(confirm('Finalizar atendimento?')) {
+                        alert('Atendimento finalizado!');
+                        Object.assign(statePortal, { passoAtual: 1, sentimento: null, descricaoInicial: '', areaDireito: '', urgencia: false, envolvimentoCrianca: false, projetoDirecionado: '', documentosSelecionados: [], agendamentoData: '', agendamentoHora: '', tokenAgendamento: '', capaEmpatia: { resumoAssistido: '', linhaTempo: [], traducaoReversa: '', resumoTecnico: { partes: '', causaPedir: '', provas: '', pedido: '' } }, tipoDocumentoFinal: 'guia', tokenDocumento: '' });
+                        localStorage.removeItem('npj_ativo');
+                        navegarPara('hub');
+                    }
+                });
+            }
+
+            function exportar(formato) {
+                const d = { sentimento: statePortal.sentimento, descricao: statePortal.descricaoInicial, projeto: statePortal.projetoDirecionado, token: statePortal.tokenAgendamento, resumo: statePortal.capaEmpatia.resumoAssistido, partes: statePortal.capaEmpatia.resumoTecnico.partes, causa: statePortal.capaEmpatia.resumoTecnico.causaPedir };
+                let conteudo = '', nome = '', mime = '';
+                if (formato === 'csv') {
+                    const chaves = Object.keys(d);
+                    conteudo = chaves.join(';') + '\n' + chaves.map(k => String(d[k]||'').replace(/"/g,'""')).join(';');
+                    nome = 'atendimento_npj.csv'; mime = 'text/csv;charset=utf-8';
+                } else {
+                    conteudo = `NPJ/UEPG - REGISTRO\nData: ${new Date().toISOString()}\n` + Object.entries(d).map(([k,v])=>`${k}: ${v}`).join('\n');
+                    nome = 'atendimento_npj.txt'; mime = 'text/plain;charset=utf-8';
+                }
+                const blob = new Blob([conteudo], { type: mime });
+                const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; a.click();
+            }
+            window.exportar = exportar;
+
+            // PAINEL
+            function prepararPainel() {
+                document.getElementById('resultadoPainel').innerHTML = '';
+                document.getElementById('inputTokenPainel').value = '';
+            }
+
+            document.getElementById('btnBuscarPainel').addEventListener('click', () => {
+                const token = document.getElementById('inputTokenPainel').value.trim();
+                if (!token) { alert('Digite um token.'); return; }
+                
+                let dados = null;
+                try {
+                    const dadosAtivo = JSON.parse(localStorage.getItem('npj_ativo') || 'null');
+                    if (dadosAtivo && dadosAtivo.tokenAgendamento === token) dados = dadosAtivo;
+                    else {
+                        const dadosHist = JSON.parse(localStorage.getItem('npj_historico_' + token) || 'null');
+                        if (dadosHist) dados = dadosHist;
+                    }
+                } catch(e) {}
+                
+                if (dados) exibirPainel(dados);
+                else alert('Token não encontrado.');
+            });
+
+            document.getElementById('btnSimularPainel').addEventListener('click', () => {
+                const sim = { 
+                    tokenAgendamento: 'NPJ-SIM-' + Date.now().toString(36).toUpperCase(), 
+                    sentimento: 'Ansioso(a)', 
+                    descricaoInicial: 'Preciso de orientação sobre pensão alimentícia.', 
+                    areaDireito: 'Família (divórcio, pensão, guarda)', 
+                    urgencia: true, 
+                    envolvimentoCrianca: true, 
+                    projetoDirecionado: 'NEDDIJ', 
+                    documentosSelecionados: ['RG e CPF', 'Certidão de nascimento da criança'], 
+                    agendamentoData: new Date().toISOString().split('T')[0], 
+                    agendamentoHora: '14:00',
+                    capaEmpatia: {resumoAssistido:'', linhaTempo:[], traducaoReversa:'', resumoTecnico:{partes:'',causaPedir:'',provas:'',pedido:''}}
+                };
+                localStorage.setItem('npj_ativo', JSON.stringify(sim));
+                document.getElementById('inputTokenPainel').value = sim.tokenAgendamento;
+                document.getElementById('btnBuscarPainel').click();
+            });
+
+            function exibirPainel(dados) {
+                const container = document.getElementById('resultadoPainel');
+                const projNome = projetosInfo[dados.projetoDirecionado]?.nome || dados.projetoDirecionado;
+                
+                const dicas = {'Ansioso(a)':'Fale devagar e explique cada passo.','Triste':'Acolha a dor antes de falar de prazos.','Com raiva':'Valide a frustração e foque em soluções.'};
+                const dica = dicas[dados.sentimento] || 'Mantenha a empatia e a linguagem simples.';
+
+                let html = `
+                <div class="alerta-urgencia" style="background:#e3f2fd; border-color:var(--primaria);">
+                    💡 <strong>Lembrete de Acolhimento:</strong> O assistido chegou <em>${dados.sentimento}</em>. ${dica}
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; background:var(--fundo-cartao); padding:1rem; border-radius:8px; border:1px solid var(--borda);">
+                  <div><strong>Token:</strong> <span style="font-family:monospace; font-weight:bold;">${dados.tokenAgendamento}</span></div>
+                  <div><strong>Projeto:</strong> ${projNome}</div>
+                  <div><strong>Urgência:</strong> ${dados.urgencia?'🚨 Sim':'Não'}</div>
+                  <div><strong>Documentos:</strong> ${dados.documentosSelecionados.join(', ')}</div>
+                </div>
+                <p style="margin-top:1rem;"><strong>Relato inicial:</strong> <em>"${dados.descricaoInicial}"</em></p>
+                <hr style="margin:1.5rem 0;">
+                <h3>📝 Capa de Empatia (Construção Conjunta)</h3>
+                <label>1. Resumo com as palavras do assistido:</label>
+                <textarea id="capaResumo" class="input-texto" rows="3">${dados.descricaoInicial||''}</textarea>
+                
+                <label>2. Linha do Tempo:</label>
+                <div id="ltPainel"></div>
+                <button class="btn btn-secundario" id="btnAddLtPainel" style="margin-bottom:1rem;">+ Adicionar evento</button>
+                
+                <h3>3. Tradução Jurídica (Estagiário)</h3>
+                <label>Partes:</label><input id="capaPartes" class="input-texto">
+                <label>Causa de pedir:</label><input id="capaCausa" class="input-texto">
+                <label>Provas:</label><input id="capaProvas" class="input-texto">
+                <label>Pedido:</label><input id="capaPedido" class="input-texto">
+
+                <div class="traducao-reversa">
+                    <h3 style="color:var(--sucesso); margin-bottom: 0.5rem;">4. Tradução Reversa (Como explicar isso ao assistido?)</h3>
+                    <label for="capaTraducao" style="color:var(--sucesso);">Como você explicará a estratégia sem usar "juridiquês"?</label>
+                    <textarea id="capaTraducao" class="input-texto" rows="2" placeholder="Ex.: Vamos pedir ao juiz para cobrar a dívida..."></textarea>
+                </div>
+
+                <div class="flex-row" style="margin-top:1.5rem;">
+                  <button class="btn btn-secundario" id="btnSalvarCapaPainel">💾 Salvar Capa</button>
+                  <button class="btn btn-primario" id="btnGerarDocPainel">📄 Gerar Documento Visual</button>
+                  <button class="btn btn-secundario" onclick="window.open('calculadora_alimentos.html', '_blank')" style="margin-left: 0.5rem;">🧮 Abrir Calculadora</button>
+                </div>
+                <div id="docGeradoPainel" style="margin-top:1.5rem;"></div>`;
+                container.innerHTML = html;
+
+                const ltDiv = document.getElementById('ltPainel');
+                let eventos = [{data:'Hoje', descricao:'Início do atendimento'}];
+                const renderLT = () => {
+                    ltDiv.innerHTML = eventos.map((e, i) => `
+                        <div class="flex-row" style="margin-bottom:0.3rem;">
+                          <input class="input-texto" value="${e.data}" placeholder="Data" style="flex:1;" data-idx="${i}" data-campo="data">
+                          <input class="input-texto" value="${e.descricao}" placeholder="Descrição" style="flex:3;" data-idx="${i}" data-campo="descricao">
+                          <button class="btn-barra btn-rem-lt-painel" data-idx="${i}" style="padding:0.4rem 0.8rem; background:var(--alerta); color:white;">✕</button>
+                        </div>`).join('');
+                    
+                    ltDiv.querySelectorAll('input[data-campo]').forEach(inp => inp.addEventListener('input', function() {
+                        const idx = parseInt(this.dataset.idx);
+                        const campo = this.dataset.campo;
+                        eventos[idx][campo] = this.value;
+                    }));
+                    ltDiv.querySelectorAll('.btn-rem-lt-painel').forEach(b => b.addEventListener('click', function() {
+                        eventos.splice(parseInt(this.dataset.idx), 1);
+                        renderLT();
+                    }));
+                };
+                document.getElementById('btnAddLtPainel').addEventListener('click', () => { eventos.push({ data: '', descricao: '' }); renderLT(); });
+                renderLT();
+
+                document.getElementById('btnSalvarCapaPainel').addEventListener('click', () => {
+                    const capa = {
+                        resumoAssistido: document.getElementById('capaResumo').value,
+                        linhaTempo: eventos,
+                        traducaoReversa: document.getElementById('capaTraducao').value,
+                        resumoTecnico: {
+                            partes: document.getElementById('capaPartes').value,
+                            causaPedir: document.getElementById('capaCausa').value,
+                            provas: document.getElementById('capaProvas').value,
+                            pedido: document.getElementById('capaPedido').value
+                        }
+                    };
+                    localStorage.setItem('npj_capa', JSON.stringify(capa));
+                    alert('Capa salva!');
+                });
+
+                document.getElementById('btnGerarDocPainel').addEventListener('click', () => {
+                    const tipo = dados.projetoDirecionado === 'CEJUSC' ? 'termo' : 'guia';
+                    const tokenDoc = 'DOC-' + Date.now().toString(36).toUpperCase();
+                    
+                    // 🔗 INTEGRAR DADOS DA CALCULADORA
+                    const dadosCalculadora = JSON.parse(localStorage.getItem('npj_calculadora_alimentos') || 'null');
+                    let clausulaAlimentos = '';
+                    
+                    if (dadosCalculadora && tipo === 'termo') {
+                        const formatReal = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+                        clausulaAlimentos = `
+                            <div class="calculadora-dados">
+                                <h4>🧮 Dados da Calculadora de Alimentos</h4>
+                                <p><strong>Faixa sugerida:</strong> ${formatReal(dadosCalculadora.valorMinimo)} a ${formatReal(dadosCalculadora.valorMaximo)} por filho(a)</p>
+                                <p><strong>Base de cálculo:</strong> Renda líquida de ${formatReal(dadosCalculadora.renda)}</p>
+                                <p><em>As partes utilizaram o simulador pedagógico e reconhecem o binômio necessidade-possibilidade.</em></p>
+                            </div>
+                        `;
+                    }
+                    
+                    let docHtml = `<div class="doc-visual-area">
+                        <h2 style="text-align: center; color: #005c6b;">NPJ - Universidade Estadual de Ponta Grossa</h2>
+                        <p style="text-align: center; font-size: 0.9rem;">Av. Maria Rita Perpétua da Cruz, s/n, Oficinas - (42) 3220-3471</p>
+                        <hr style="margin: 1rem 0;">`;
+                    
+                    if (tipo === 'termo') {
+                        docHtml += `<h3><span class="pictograma">🤝</span> TERMO DE MEDIAÇÃO VISUAL</h3>
+                        <p><strong>Data:</strong> ${new Date().toLocaleDateString('pt-BR')} | <strong>Token:</strong> ${tokenDoc}</p>
+                        ${clausulaAlimentos}
+                        <label><strong>Compromissos acordados:</strong></label>
+                        <textarea id="docCompromissos" rows="4" style="width:100%;" placeholder="Ex: 1. João pagará R$ 500,00 até o dia 10 de cada mês..."></textarea>
+                        <label><strong>Prazos e datas importantes:</strong></label>
+                        <input type="text" id="docPrazos" style="width:100%;" placeholder="Ex: Pagamento mensal até dia 10...">
+                        <label><strong>Consequências em caso de descumprimento:</strong></label>
+                        <input type="text" id="docConsequencias" style="width:100%;" placeholder="Ex: O acordo pode ser cancelado...">`;
+                    } else {
+                        docHtml += `<h3><span class="pictograma">🧭</span> GUIA DE ORIENTAÇÃO JURÍDICA</h3>
+                        <p><strong>Data:</strong> ${new Date().toLocaleDateString('pt-BR')} | <strong>Token:</strong> ${tokenDoc}</p>
+                        <label><strong>Resumo da orientação:</strong></label>
+                        <textarea id="docResumo" rows="4" style="width:100%;" placeholder="Ex: Você tem direito a receber..."></textarea>
+                        <label><strong>Próximos passos:</strong></label>
+                        <textarea id="docProximos" rows="4" style="width:100%;" placeholder="1. Trazer a certidão..."></textarea>
+                        <label><strong>Documentos necessários:</strong></label>
+                        <p>${dados.documentosSelecionados.join(' • ')}</p>`;
+                    }
+                    
+                    docHtml += `<div style="margin-top: 3rem; display: flex; justify-content: space-around;">
+                      <div class="assinatura-linha">Assistido(a)</div>
+                      <div class="assinatura-linha">Estagiário(a)</div>
+                    </div></div>
+                    <div class="flex-row" style="justify-content: flex-end; margin-top:1rem;">
+                        <button class="btn btn-destaque" onclick="window.print()">🖨️ Imprimir Documento</button>
+                    </div>`;
+                    
+                    document.getElementById('docGeradoPainel').innerHTML = docHtml;
+                });
+            }
+
+            // ESTATÍSTICAS
+            function renderizarEstatisticas() {
+                const stats = JSON.parse(localStorage.getItem('npj_stats') || '[]');
+                const contagem = {};
+                stats.forEach(s => { const sent = s.s || 'não informado'; contagem[sent] = (contagem[sent] || 0) + 1; });
+                const total = stats.length;
+                const container = document.getElementById('graficoEstatisticas');
+                if (total === 0) {
+                    container.innerHTML = '<p>Nenhum dado coletado ainda.</p>';
+                } else {
+                    let html = `<p><strong>Total de registros anônimos:</strong> <span class="contador">${total}</span></p>`;
+                    const emojisMap = { 'Ansioso(a)': '😟', 'Triste': '😢', 'Com raiva': '😠', 'Esperançoso(a)': '🤞', 'Confuso(a)': '😕', 'Neutro(a)': '😐', 'não informado': '❓' };
+                    for (const [sent, qtd] of Object.entries(contagem)) {
+                        const perc = Math.round((qtd / total) * 100);
+                        html += `<div class="barra-estatistica">
+                          <span>${emojisMap[sent]||'❓'} ${sent}</span>
+                          <div class="barra-preenchida" style="width:${perc}%;"></div>
+                          <span>${qtd} (${perc}%)</span>
+                        </div>`;
+                    }
+                    container.innerHTML = html;
+                }
+            }
+            document.getElementById('btnAtualizarStats').addEventListener('click', renderizarEstatisticas);
+            document.getElementById('btnExportarStats').addEventListener('click', () => {
+                const stats = JSON.parse(localStorage.getItem('npj_stats') || '[]');
+                let csv = 'sentimento;data\n';
+                stats.forEach(s => csv += `${s.s};${s.d}\n`);
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+                const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'estatisticas_npj.csv'; a.click();
+            });
+
+            // DEBUG
+            function renderizarDebug() {
+                const container = document.getElementById('debugContent');
+                const keys = Object.keys(localStorage);
+                let html = `<h3>🔍 Chaves no localStorage:</h3>`;
+                if (keys.length === 0) {
+                    html += '<p>Nenhuma chave encontrada.</p>';
+                } else {
+                    html += '<ul style="font-family: monospace; font-size: 0.9rem;">';
+                    keys.forEach(key => {
+                        const value = localStorage.getItem(key);
+                        const preview = value.length > 100 ? value.substring(0, 100) + '...' : value;
+                        html += `<li style="margin: 0.5rem 0; padding: 0.5rem; background: #f5f5f5; border-radius: 4px;">
+                            <strong>${key}</strong><br>
+                            <small>${preview}</small>
+                        </li>`;
+                    });
+                    html += '</ul>';
+                }
+                
+                html += `<div class="flex-row" style="margin-top:1rem;">
+                    <button class="btn btn-secundario" onclick="localStorage.clear(); alert('localStorage limpo!'); renderizarDebug();">🗑️ Limpar localStorage</button>
+                </div>`;
+                
+                container.innerHTML = html;
+            }
+            window.renderizarDebug = renderizarDebug;
+
+            // INIT
+            new window.VLibras.Widget('https://vlibras.gov.br/app');
+            const rascunho = JSON.parse(localStorage.getItem('npj_capa') || 'null');
+            if (rascunho) statePortal.capaEmpatia = rascunho;
+            navegarPara('hub');
+        })();
+    </script>
+</body>
+</html>
